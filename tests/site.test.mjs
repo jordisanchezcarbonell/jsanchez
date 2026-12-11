@@ -44,7 +44,7 @@ test('the professional routes are available in the production output', () => {
 test('the home leads with a value proposition without the retired portfolio', () => {
   const home = readFileSync(path.join(process.cwd(), 'dist', 'index.html'), 'utf8');
 
-  assert.match(home, /<h1[^>]*>Full-Stack para la parte del producto que no puede fallar ni filtrarse\.<\/h1>/);
+  assert.match(home.replace(/<\/?em[^>]*>/g, ''), /<h1[^>]*>Full-Stack para la parte del producto que no puede fallar ni filtrarse\.<\/h1>/);
   assert.match(home, /Barcelona · Abierto a remoto/);
   assert.doesNotMatch(home, /Disponible para colaboraciones|Stack principal/);
   assert.doesNotMatch(home, /jordi-sanchez-portafolio\.vercel\.app/);
@@ -61,15 +61,27 @@ test('display typography keeps names legible without whimsical letter alternates
   assert.doesNotMatch(compiledCss, /font-variation-settings:\s*"SOFT"\s+\d+,\s*"WONK"\s+1/);
 });
 
-test('the hero headline shares the serif display face with the section headings', () => {
+test('the hero headline is sans with a single serif italic word', () => {
   const cssDirectory = path.join(process.cwd(), 'dist', '_astro');
   const compiledCss = readdirSync(cssDirectory)
     .filter((file) => file.endsWith('.css'))
     .map((file) => readFileSync(path.join(cssDirectory, file), 'utf8'))
     .join('\n');
 
-  assert.doesNotMatch(compiledCss, /\.hero-title\[[^\]]+\]\{[^}]*font-family:var\(--sans\)/);
+  assert.match(compiledCss, /\.hero-title\[[^\]]+\]\{[^}]*font-family:var\(--sans\)/);
   assert.match(compiledCss, /\.hero-title\[[^\]]+\]\{[^}]*font-size:clamp\(2\.5rem,5\.6vw,5\.5rem\)/);
+  assert.match(compiledCss, /\.hero-title\[[^\]]+\] em\[[^\]]+\]\{[^}]*font-family:var\(--serif\)[^}]*font-style:italic/);
+
+  // One emphasised word per locale, set in a real italic file rather than a synthesised slant.
+  const pages = [['index.html', 'fallar'], [path.join('ca', 'index.html'), 'fallar'], [path.join('en', 'index.html'), 'fail']];
+  for (const [page, word] of pages) {
+    const html = readFileSync(path.join(process.cwd(), 'dist', page), 'utf8');
+    const title = html.match(/<h1 class="hero-title[^>]*>([\s\S]*?)<\/h1>/)[1];
+    assert.equal([...title.matchAll(/<em/g)].length, 1, `Expected one <em> in the ${page} headline.`);
+    assert.match(title, new RegExp(`<em[^>]*>${word}</em>`));
+  }
+  const home = readFileSync(path.join(process.cwd(), 'dist', 'index.html'), 'utf8');
+  assert.match(compiledCss + home, /font-family:"?Fraunces[^;}]*;[^}]*font-style:italic|font-style:italic[^}]*font-family:"?Fraunces/);
 });
 
 test('web fonts are self-hosted with metric-adjusted fallbacks and a preloaded display face', () => {
@@ -377,7 +389,8 @@ test('the English version mirrors the professional pages under /en/', () => {
   for (const [route, heading] of Object.entries(pages)) {
     const html = readFileSync(path.join(process.cwd(), 'dist', route, 'index.html'), 'utf8');
     assert.match(html, /<html lang="en">/, route);
-    assert.match(html, heading, route);
+    // Inline emphasis (the hero's <em>) does not change the heading text.
+    assert.match(html.replace(/<\/?em[^>]*>/g, ''), heading, route);
     assert.match(html, /property="og:locale" content="en_GB"/, route);
     assert.match(html, /property="og:image" content="https:\/\/www\.jordisanchezweb\.es\/og-image-en\.png"/, route);
   }
@@ -399,7 +412,8 @@ test('the Catalan version mirrors the professional pages under /ca/', () => {
     const html = readFileSync(path.join(process.cwd(), 'dist', route, 'index.html'), 'utf8');
     const main = html.match(/<main[\s\S]*<\/main>/)[0];
     assert.match(html, /<html lang="ca">/, route);
-    assert.match(html, heading, route);
+    // Inline emphasis (the hero's <em>) does not change the heading text.
+    assert.match(html.replace(/<\/?em[^>]*>/g, ''), heading, route);
     assert.match(html, /property="og:locale" content="ca_ES"/, route);
     assert.doesNotMatch(main, /href="\/(proyectos|servicios|sobre-mi|contacto|cv)\//, route);
     assert.doesNotMatch(main, /href="\/en\//, route);
@@ -639,6 +653,17 @@ test('pages ship a hash-based content security policy', () => {
     assert.match(scriptSrc, /'sha256-/);
     assert.doesNotMatch(scriptSrc, /'unsafe-inline'/);
     assert.doesNotMatch(scriptSrc, /'unsafe-eval'/);
+
+    // Browsers ignore a CSP meta tag once the parser has left <head>. A custom element such as
+    // <vercel-analytics> closes <head> implicitly, so nothing but head content may precede the policy.
+    const head = html.slice(0, html.indexOf('</head>'));
+    const beforeCsp = head.slice(0, head.indexOf('http-equiv="content-security-policy"'));
+    assert.ok(head.includes('http-equiv="content-security-policy"'), `The CSP must sit inside <head> on ${page}.`);
+    const bodyOnly = beforeCsp.match(/<(?!\/)(?!(?:html|head|meta|title|link|script|style|base|noscript)\b)[a-z][\w-]*/i);
+    assert.equal(bodyOnly, null, `"${bodyOnly?.[0]}" ends <head> before the CSP on ${page}.`);
+
+    // style-src has no 'unsafe-inline', so the markup must not carry style attributes.
+    assert.doesNotMatch(html, /<[^>]+\sstyle="/, `Inline style attribute on ${page} would be blocked by the CSP.`);
   }
 });
 

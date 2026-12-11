@@ -131,21 +131,20 @@ const tagline = isLocal ? 'Negocios locales' : 'Full-Stack';
 </header>
 
 <script>
-  // Hide the header while scrolling down and reveal it on scroll up.
+  import { onFrame, prefersReducedMotion } from '../scripts/scroll-engine';
+
+  // Hide the header while scrolling down and reveal it on scroll up using the shared rAF loop.
   // It stays put for reduced-motion users, with the mobile menu open, or while it holds focus.
   const header = document.querySelector<HTMLElement>('.site-header');
   const menu = header?.querySelector<HTMLDetailsElement>('.mobile-navigation');
-  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   let lastY = window.scrollY;
-  let ticking = false;
 
-  const update = () => {
-    ticking = false;
+  onFrame(() => {
     if (!header) return;
 
     const y = window.scrollY;
     const delta = y - lastY;
-    const pinned = reducedMotion.matches || menu?.open || header.contains(document.activeElement);
+    const pinned = prefersReducedMotion() || menu?.open || header.contains(document.activeElement);
 
     if (pinned || y < header.offsetHeight || delta < -4) {
       header.removeAttribute('data-hidden');
@@ -154,18 +153,7 @@ const tagline = isLocal ? 'Negocios locales' : 'Full-Stack';
     }
 
     if (Math.abs(delta) > 4) lastY = y;
-  };
-
-  window.addEventListener(
-    'scroll',
-    () => {
-      if (!ticking) {
-        ticking = true;
-        requestAnimationFrame(update);
-      }
-    },
-    { passive: true },
-  );
+  });
 
   header?.addEventListener('focusin', () => header.removeAttribute('data-hidden'));
 </script>

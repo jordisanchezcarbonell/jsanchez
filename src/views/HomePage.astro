@@ -20,6 +20,7 @@ const t = {
     availability: 'Barcelona · Abierto a remoto',
     heroTitle: 'Full-Stack para la parte del producto que no puede fallar ni filtrarse.',
     heroLabel: 'Web · móvil · APIs',
+    heroEm: 'fallar',
     heroLead: `Aplicaciones web y móviles, APIs e integraciones, construidas pensando en cómo se atacan. ${years} años en React, Next.js y NestJS.`,
     seeCases: 'Ver proyectos',
     contact: 'Contactar',
@@ -59,6 +60,7 @@ const t = {
     availability: 'Barcelona · Obert a remot',
     heroTitle: 'Full-Stack per a la part del producte que no pot fallar ni filtrar-se.',
     heroLabel: 'Web · mòbil · APIs',
+    heroEm: 'fallar',
     heroLead: `Aplicacions web i mòbils, APIs i integracions, construïdes pensant en com s’ataquen. ${years} anys en React, Next.js i NestJS.`,
     seeCases: 'Veure projectes',
     contact: 'Contactar',
@@ -98,6 +100,7 @@ const t = {
     availability: 'Barcelona · Open to remote',
     heroTitle: 'Full-stack for the part of the product that cannot fail or leak.',
     heroLabel: 'Web · mobile · APIs',
+    heroEm: 'fail',
     heroLead: `Web and mobile applications, APIs and integrations, built with how they get attacked in mind. ${years} years in React, Next.js and NestJS.`,
     seeCases: 'See projects',
     contact: 'Contact',
@@ -138,6 +141,12 @@ const experience = getExperience(locale);
 const featuredProjects = getProjects(locale);
 // The hero shows real work instead of an ornament: the own product, linked to its page.
 const heroCase = featuredProjects.find((project) => project.slug === 'primer-down');
+// The headline is set in sans with one word in serif italic: split it around that word.
+const emAt = t.heroTitle.indexOf(t.heroEm);
+const heroBefore = emAt < 0 ? t.heroTitle : t.heroTitle.slice(0, emAt);
+const heroAfter = emAt < 0 ? '' : t.heroTitle.slice(emAt + t.heroEm.length);
+// Three of the product's technologies label the outlines drawn over its screenshot.
+const heroMarks = heroCase?.technologies.slice(0, 3) ?? [];
 // Still feeds the ProfessionalService structured data; the home no longer lists services.
 const services = getServices(locale);
 
@@ -186,63 +195,77 @@ const jsonLd = {
 ---
 
 <BaseLayout title={t.title} description={t.description} canonicalPath={path('home')} jsonLd={jsonLd}>
-  <section class="hero">
-    <div class="container hero-inner">
-      <div class="hero-heading">
-        <p class="eyebrow">Full-Stack Developer</p>
-        <p class="availability"><span aria-hidden="true"></span> {t.availability}</p>
-      </div>
-
-      <div class="hero-grid">
-        <div class="hero-main">
-          <h1 class="hero-title">{t.heroTitle}</h1>
-
-          <div class="hero-bottom">
-            <p class="hero-label" aria-hidden="true">{t.heroLabel}</p>
-            <div class="hero-copy">
-              <p class="lede">{t.heroLead}</p>
-              <div class="hero-actions">
-                <a class="button button--accent" href={path('projects')}>{t.seeCases}</a>
-                <a class="text-link" href={path('contact')}>{t.contact}</a>
-              </div>
-            </div>
-          </div>
+  <section class="hero" data-scroll-hero>
+    <div class="container hero-grid">
+      <div class="hero-main">
+        <p class="availability"><span class="dot" aria-hidden="true"></span><span><b>Full-Stack Developer · </b>{t.availability}</span></p>
+        <h1 class="hero-title">{heroBefore}{emAt >= 0 && <em>{t.heroEm}</em>}{heroAfter}</h1>
+        <p class="lede hero-lede">{t.heroLead}</p>
+        <div class="hero-actions">
+          <a class="button button--accent" href={path('projects')}>{t.seeCases}</a>
+          <a class="text-link" href={path('contact')}>{t.contact}</a>
         </div>
 
-        {heroCase?.image && (
-          <figure class="hero-showcase">
-            <a class="hero-showcase-link ink-panel" href={projectPath(heroCase.slug, locale)}>
+        <dl class="hero-index">
+          <div>
+            <dt>{t.projectsEyebrow}</dt>
+            {featuredProjects.map((project) => (
+              <dd><a href={projectPath(project.slug, locale)}>{project.title}</a></dd>
+            ))}
+          </div>
+          <div>
+            <dt>{t.experienceEyebrow}</dt>
+            {experience.map((item) => <dd>{item.company}</dd>)}
+          </div>
+          <div>
+            <dt>Stack</dt>
+            <dd>React · Next.js</dd>
+            <dd>NestJS · TypeScript</dd>
+          </div>
+        </dl>
+      </div>
+
+      {heroCase?.image && (
+        <figure class="hero-stage">
+          <a class="hero-stage-link" href={projectPath(heroCase.slug, locale)}>
+            <span class="hero-stage-note">
+              <span class="hero-stage-tag">( {heroCase.area} )</span>
+              <span class="hero-stage-text">{heroCase.problem}</span>
+            </span>
+            <span class="hero-stage-shot" data-scroll-showcase>
               <Image
                 src={heroCase.image}
                 alt={heroCase.imageAlt ?? ''}
                 widths={[480, 720, 960]}
-                sizes="(min-width: 60rem) 30rem, calc(100vw - 2.5rem)"
+                sizes="(min-width: 72rem) 34rem, calc(100vw - 2.5rem)"
                 loading="eager"
                 decoding="async"
               />
-              <figcaption>
-                <span class="hero-showcase-meta">{heroCase.area}</span>
-                <span class="hero-showcase-title">{heroCase.title} <span aria-hidden="true">↗</span></span>
-              </figcaption>
-            </a>
-          </figure>
-        )}
-      </div>
+              {heroMarks.map((tech) => (
+                <span class="hero-stage-mark" aria-hidden="true"><span>{tech}</span></span>
+              ))}
+            </span>
+            <span class="hero-stage-title">{heroCase.title}.<span aria-hidden="true"> ↗</span></span>
+          </a>
+        </figure>
+      )}
     </div>
   </section>
 
   <section class="section experience" aria-labelledby="experiencia-title">
     <div class="container">
-      <SectionHeading
-        id="experiencia-title"
-        eyebrow={t.experienceEyebrow}
-        title={t.experienceTitle}
-        description={t.experienceDescription}
-      />
+      <div data-reveal>
+        <SectionHeading
+          id="experiencia-title"
+          eyebrow={t.experienceEyebrow}
+          title={t.experienceTitle}
+          description={t.experienceDescription}
+        />
+      </div>
 
       <ul class="exp-cells">
-        {experience.map((item) => (
-          <li>
+        {experience.map((item, index) => (
+          <li data-reveal data-i={index}>
             <p class="exp-period">{item.period}</p>
             <h3>{item.company}</h3>
             <p class="exp-role">{item.role}</p>
@@ -250,22 +273,24 @@ const jsonLd = {
         ))}
       </ul>
 
-      <a class="text-link section-link" href={path('about')}>{t.fullExperience}</a>
+      <a class="text-link section-link" data-reveal href={path('about')}>{t.fullExperience}</a>
     </div>
   </section>
 
   <section class="section cases" aria-labelledby="projects-title">
     <div class="container">
-      <SectionHeading
-        id="projects-title"
-        eyebrow={t.projectsEyebrow}
-        title={t.projectsTitle}
-        description={t.projectsDescription}
-      />
+      <div data-reveal>
+        <SectionHeading
+          id="projects-title"
+          eyebrow={t.projectsEyebrow}
+          title={t.projectsTitle}
+          description={t.projectsDescription}
+        />
+      </div>
 
       <ol class="case-ledger">
         {featuredProjects.map((project, index) => (
-          <li>
+          <li data-reveal data-i={index}>
             <p class="ledger-index" aria-hidden="true">{String(index + 1).padStart(2, '0')}</p>
             <div>
               <h3>
@@ -279,17 +304,17 @@ const jsonLd = {
         ))}
       </ol>
 
-      <a class="text-link section-link" href={path('projects')}>{t.allProjects}</a>
+      <a class="text-link section-link" data-reveal href={path('projects')}>{t.allProjects}</a>
     </div>
   </section>
 
   <section class="section about" aria-labelledby="about-title">
     <div class="container about-grid">
-      <div>
+      <div data-reveal>
         <p class="eyebrow">{t.aboutEyebrow}</p>
         <h2 id="about-title">{t.aboutTitle}</h2>
       </div>
-      <div>
+      <div data-reveal data-i="1">
         <p class="lede">{t.aboutLead}</p>
         <a class="text-link" href={path('about')}>{t.moreAboutMe}</a>
       </div>
@@ -298,9 +323,9 @@ const jsonLd = {
 
   <section class="final-cta">
     <div class="container final-cta-grid">
-      <p class="eyebrow">{t.nextStep}</p>
-      <h2>{t.ctaTitle}</h2>
-      <div>
+      <p class="eyebrow" data-reveal>{t.nextStep}</p>
+      <h2 data-reveal data-i="1">{t.ctaTitle}</h2>
+      <div data-reveal data-i="2">
         <a class="button button--accent" href={path('contact')}>{t.contact}</a>
       </div>
     </div>
@@ -312,123 +337,62 @@ const jsonLd = {
     overflow: hidden;
   }
 
-  .hero-inner {
-    padding-block: clamp(2.5rem, 6vw, 5rem) clamp(3rem, 6vw, 5rem);
-  }
-
-  .hero-heading {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 1rem 2rem;
-  }
-
-  .hero-heading .eyebrow {
-    margin-bottom: 0;
+  .hero-grid {
+    display: grid;
+    gap: clamp(2.5rem, 5vw, 3.5rem);
+    padding-block: clamp(2rem, 5vw, 4rem) clamp(3rem, 6vw, 5rem);
   }
 
   .availability {
-    display: flex;
+    display: inline-flex;
     align-items: center;
     gap: 0.55rem;
+    margin: 0;
+    padding: 0.4rem 0.85rem;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: #fff;
     color: var(--muted);
-    font-size: 0.7rem;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
+    font-size: 0.8rem;
+    font-weight: 500;
   }
 
-  .availability span {
-    width: 0.5rem;
-    height: 0.5rem;
+  .availability b {
+    font-weight: inherit;
+  }
+
+  .availability .dot {
+    width: 0.45rem;
+    height: 0.45rem;
     border-radius: 50%;
     background: var(--accent);
   }
 
-  .hero-grid {
-    display: grid;
-    gap: clamp(2.25rem, 5vw, 3.5rem);
-    margin-top: clamp(1.5rem, 3vw, 2.5rem);
-  }
-
+  /* Sans headline with a single serif italic word. */
   .hero-title {
     max-width: 17ch;
+    margin-top: 1.4rem;
+    font-family: var(--sans);
     font-size: clamp(2.5rem, 5.6vw, 5.5rem);
-    line-height: 1;
+    font-weight: 700;
+    letter-spacing: -0.045em;
+    line-height: 1.02;
+    text-wrap: balance;
   }
 
-  .hero-showcase {
-    margin: 0;
-  }
-
-  .hero-showcase-link {
-    display: grid;
-    gap: 0.9rem;
-    text-decoration: none;
-  }
-
-  .hero-showcase :global(img) {
-    width: 100%;
-    height: auto;
-  }
-
-  .hero-showcase figcaption {
-    display: grid;
-    gap: 0.3rem;
-  }
-
-  .hero-showcase-meta {
-    color: var(--muted);
-    font-size: 0.68rem;
-    font-weight: 750;
-    letter-spacing: 0.11em;
-    text-transform: uppercase;
-  }
-
-  .hero-showcase-title {
-    font-family: var(--serif);
-    font-size: clamp(1.3rem, 2vw, 1.65rem);
-    font-variation-settings: 'SOFT' 0, 'WONK' 0;
-    font-weight: 520;
-    letter-spacing: -0.03em;
-    line-height: 1.05;
-  }
-
-  .hero-showcase-title span {
+  .hero-title em {
+    padding-right: 0.04em;
     color: var(--accent);
+    font-family: var(--serif);
+    font-style: italic;
+    font-variation-settings: 'SOFT' 0, 'WONK' 0;
+    font-weight: 450;
+    letter-spacing: -0.02em;
   }
 
-  .hero-showcase-link:hover .hero-showcase-title {
-    text-decoration: underline;
-    text-decoration-color: var(--accent);
-    text-decoration-thickness: 1px;
-    text-underline-offset: 0.12em;
-  }
-
-  .hero-bottom {
-    display: grid;
-    gap: 2rem;
-    margin-top: clamp(1.75rem, 4vw, 3.5rem);
-    padding-top: 1.4rem;
-    border-top: 1px solid var(--line);
-  }
-
-  .hero-label {
-    color: var(--muted);
-    font-size: 0.68rem;
-    font-weight: 750;
-    letter-spacing: 0.11em;
-    text-transform: uppercase;
-  }
-
-  .hero-label {
-    display: none;
-  }
-
-  .hero-copy {
-    display: grid;
-    gap: 1.5rem;
+  .hero-lede {
+    max-width: 34rem;
+    margin-top: 1.4rem;
   }
 
   .hero-actions {
@@ -436,6 +400,204 @@ const jsonLd = {
     flex-wrap: wrap;
     align-items: center;
     gap: 1.25rem 2rem;
+    margin-top: 1.75rem;
+  }
+
+  .hero-index {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.5rem 2rem;
+    margin: clamp(2.25rem, 5vw, 3.5rem) 0 0;
+    padding-top: 1.4rem;
+    border-top: 1px solid var(--line);
+  }
+
+  /* Project names are the longest entries: give them a full row on phones and the widest column above. */
+  .hero-index > div:first-child {
+    grid-column: 1 / -1;
+  }
+
+  @media (min-width: 30rem) {
+    .hero-index {
+      grid-template-columns: minmax(0, 1fr) auto auto;
+    }
+
+    .hero-index > div:first-child {
+      grid-column: auto;
+    }
+  }
+
+  .hero-index dt {
+    margin-bottom: 0.6rem;
+    font-family: var(--mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+
+  .hero-index dd {
+    margin: 0;
+    color: var(--muted);
+    font-size: 0.92rem;
+    line-height: 1.65;
+  }
+
+  .hero-index a {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .hero-index a:hover {
+    color: var(--ink);
+    text-decoration: underline;
+    text-decoration-color: var(--accent);
+    text-underline-offset: 0.15em;
+  }
+
+  .hero-stage {
+    margin: 0;
+  }
+
+  .hero-stage-link {
+    display: flex;
+    flex-direction: column;
+    gap: 1.75rem;
+    height: 100%;
+    min-height: 30rem;
+    padding: clamp(1.1rem, 3vw, 1.75rem);
+    overflow: hidden;
+    border-radius: 28px;
+    background: radial-gradient(120% 90% at 80% 10%, #3654b8 0%, #1b2a66 38%, #0e1330 100%);
+    color: #eef0ff;
+    text-decoration: none;
+  }
+
+  .hero-stage-note {
+    display: grid;
+    gap: 0.45rem;
+    max-width: 17rem;
+    padding: 0.85rem 1rem;
+    border: 1px solid rgb(255 255 255 / 14%);
+    border-radius: 16px;
+    background: rgb(255 255 255 / 7%);
+    color: #c8d2ea;
+    font-size: 0.82rem;
+    line-height: 1.45;
+  }
+
+  .hero-stage-tag {
+    color: var(--panel-accent);
+    font-family: var(--mono);
+    font-size: 0.66rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+
+  .hero-stage-text {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+  }
+
+  .hero-stage-shot {
+    position: relative;
+    align-self: flex-end;
+    width: 88%;
+    will-change: transform;
+  }
+
+  .hero-stage-shot :global(img) {
+    display: block;
+    width: 100%;
+    height: auto;
+    border: 1px solid rgb(255 255 255 / 15%);
+    border-radius: 10px;
+    box-shadow: 0 30px 60px rgb(0 0 0 / 45%);
+  }
+
+  /* Dashed outlines over the screenshot, labelled with the stack behind the product. */
+  .hero-stage-mark {
+    position: absolute;
+    border: 1px dashed rgb(255 255 255 / 60%);
+    color: #dfe6ff;
+    font-family: var(--mono);
+    font-size: 0.62rem;
+  }
+
+  .hero-stage-mark span {
+    position: absolute;
+    bottom: 100%;
+    left: -1px;
+    margin-bottom: 0.2rem;
+    padding: 0.1rem 0.3rem;
+    border-radius: 3px;
+    background: #1b2a66;
+    white-space: nowrap;
+  }
+
+  .hero-stage-mark:nth-of-type(1) {
+    top: 26%;
+    left: 12%;
+    width: 56%;
+    height: 36%;
+  }
+
+  .hero-stage-mark:nth-of-type(2) {
+    top: 74%;
+    left: 12%;
+    width: 34%;
+    height: 12%;
+  }
+
+  .hero-stage-mark:nth-of-type(3) {
+    top: 4%;
+    right: 3%;
+    width: 30%;
+    height: 9%;
+  }
+
+  .hero-stage-title {
+    max-width: 6ch;
+    margin-top: auto;
+    font-family: var(--sans);
+    font-size: clamp(3.5rem, 9vw, 7.5rem);
+    font-weight: 700;
+    letter-spacing: -0.06em;
+    line-height: 0.86;
+  }
+
+  .hero-stage-title span {
+    color: var(--panel-accent);
+    font-size: 0.4em;
+    letter-spacing: 0;
+  }
+
+  .hero-stage-link:hover .hero-stage-title {
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.08em;
+  }
+
+  @media (max-width: 30rem) {
+    /* The header already says Full-Stack; keep the pill on one line. */
+    .availability b {
+      display: none;
+    }
+  }
+
+  @media (max-width: 40rem) {
+    .hero-stage-link {
+      min-height: 0;
+    }
+
+    .hero-stage-shot {
+      width: 100%;
+    }
+
+    .hero-stage-mark {
+      display: none;
+    }
   }
 
   .section-link {
@@ -489,32 +651,18 @@ const jsonLd = {
 
   @media (min-width: 72rem) {
     .hero-grid {
-      grid-template-columns: minmax(0, 1fr) minmax(20rem, 0.72fr);
-      align-items: start;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+      align-items: stretch;
     }
 
-    /* The headline shares the row with the preview,
-    so it stops scaling with the viewport. */
+    /* The headline shares the row with the stage, so it stops scaling with the viewport. */
     .hero-title {
-      max-width: 13ch;
-      font-size: clamp(2.8rem, 4.2vw, 4.4rem);
-    }
-
-    .hero-showcase {
-      /* Line the preview up with the headline's cap height. */
-      margin-top: 0.4rem;
+      max-width: 14ch;
+      font-size: clamp(2.8rem, 4.4vw, 4.4rem);
     }
   }
 
   @media (min-width: 52rem) {
-    .hero-label {
-      display: block;
-    }
-
-    .hero-bottom {
-      grid-template-columns: minmax(10rem, 0.35fr) minmax(0, 0.65fr);
-    }
-
     .about-grid,
     .final-cta-grid {
       grid-template-columns: minmax(0, 1fr) minmax(23rem, 0.65fr);
@@ -526,19 +674,6 @@ const jsonLd = {
     }
   }
 
-  .hero-showcase-link.ink-panel:hover {
-    outline: 1px solid var(--accent);
-  }
-
-  .hero-showcase .hero-showcase-meta {
-    color: var(--panel-muted);
-    font-family: var(--mono);
-    font-weight: 500;
-  }
-
-  .hero-showcase .hero-showcase-title span {
-    color: var(--panel-accent);
-  }
 
 
   .exp-cells {

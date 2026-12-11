@@ -104,6 +104,14 @@ export default defineConfig({
             display: 'swap',
             unicodeRange: latin,
           },
+          {
+            // The hero's single emphasised word; without it the browser would fake the slant.
+            src: ['./node_modules/@fontsource-variable/fraunces/files/fraunces-latin-wght-italic.woff2'],
+            weight: '100 900',
+            style: 'italic',
+            display: 'swap',
+            unicodeRange: latin,
+          },
         ],
       },
     },

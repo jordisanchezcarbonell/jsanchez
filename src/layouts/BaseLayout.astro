@@ -34,18 +34,23 @@ const skipLabel = { es: 'Saltar al contenido', ca: 'Salta al contingut', en: 'Sk
 <!doctype html>
 <html lang={htmlLang[locale]}>
   <head>
+    <script is:inline>document.documentElement.classList.add('js');</script>
     <SEOHead {...seoProps} />
     <Font cssVariable="--font-inter" preload />
-    <Font cssVariable="--font-fraunces" preload />
-    <Analytics />
+    <Font cssVariable="--font-fraunces" preload={[{ style: 'normal' }]} />
   </head>
   <body>
+    <span class="scroll-progress" data-scroll-bar aria-hidden="true"></span>
     <a class="skip-link" href="#contenido">{skipLabel}</a>
     {!hideHeader && <SiteHeader variant={variant} />}
     <main id="contenido">
       <slot />
     </main>
     {!hideFooter && <SiteFooter variant={variant} />}
+    <Analytics />
     <SpeedInsights />
+    <script>
+      import '../scripts/boot';
+    </script>
   </body>
 </html>
